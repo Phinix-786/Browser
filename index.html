@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Futuristic Browser</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: sans-serif;
+      background: #1e1e1e;
+      color: #f0f0f0;
+    }
+    
+    /* Tabs Section - Now at top */
+    #tabs {
+      background: #333;
+      padding: 5px;
+      display: flex;
+      align-items: center;
+      color: white;
+      border-bottom: 1px solid #555;
+    }
+    
+    #tab-list {
+      display: flex;
+      flex-grow: 1;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    
+    #tab-list button {
+      margin: 0 5px;
+      padding: 8px 12px;
+      background: #444;
+      border: none;
+      color: white;
+      border-radius: 4px 4px 0 0;
+      cursor: pointer;
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    #tab-list button.active {
+      background: #666;
+    }
+    
+    #new-tab {
+      background: #555;
+      border: none;
+      color: white;
+      padding: 8px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-right: 10px;
+    }
+    
+    /* URL/Navigation Bar - Now below tabs */
+    #top-bar {
+      background: #222;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+    }
+    
+    #address {
+      flex-grow: 1;
+      padding: 8px;
+      margin: 0 5px;
+      background: #444;
+      color: white;
+      border: 1px solid #555;
+      border-radius: 4px;
+    }
+    
+    #top-bar button {
+      padding: 8px;
+      background: #444;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      margin: 0 3px;
+      cursor: pointer;
+    }
+    
+    #top-bar button:hover, #tabs button:hover {
+      background: #666;
+    }
+    
+    /* Bookmarks Bar */
+    #bookmarks-bar {
+      background: #2a2a2a;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    
+    .bookmark {
+      padding: 4px 8px;
+      margin-right: 10px;
+      background: #444;
+      color: white;
+      border-radius: 4px;
+      font-size: 0.9em;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    
+    .bookmark:hover {
+      background: #666;
+    }
+    
+    #add-bookmark {
+      background: transparent;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-size: 1.1em;
+    }
+    
+    /* Modals */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 100;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.8);
+    }
+    
+    .modal-content {
+      background-color: #333;
+      margin: 15% auto;
+      padding: 20px;
+      border-radius: 8px;
+      width: 300px;
+    }
+    
+    .modal input {
+      width: 90%;
+      padding: 8px;
+      margin-bottom: 10px;
+      background: #444;
+      color: white;
+      border: 1px solid #555;
+      border-radius: 4px;
+    }
+    
+    .modal button {
+      padding: 8px 16px;
+      background: #555;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-right: 10px;
+    }
+    
+    .modal-close {
+      color: #aaa;
+      float: right;
+      font-size: 28px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    
+    /* Extensions list */
+    #extensions-list {
+      position: absolute;
+      right: 20px;
+      top: 50px;
+      background: #333;
+      border-radius: 4px;
+      padding: 10px;
+      display: none;
+      z-index: 10;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    }
+    
+    .extension-item {
+      padding: 5px;
+      border-bottom: 1px solid #555;
+    }
+  </style>
+</head>
+<body>
+  <!-- Tabs bar - Now at top -->
+  <div id="tabs">
+    <button id="new-tab">➕ New Tab</button>
+    <div id="tab-list"></div>
+  </div>
+  
+  <!-- Address bar - Now below tabs -->
+  <div id="top-bar">
+    <button id="back">⬅️</button>
+    <button id="forward">➡️</button>
+    <input type="text" id="address" placeholder="Enter URL" />
+    <button id="go">Go</button>
+    <button id="bookmarks-toggle">⭐</button>
+    <button id="downloads-button">📁</button>
+    <button id="extensions-button">🧩</button>
+  </div>
+  
+  <!-- Bookmarks bar -->
+  <div id="bookmarks-bar"></div>
+  
+  <!-- Extensions list popup -->
+  <div id="extensions-list"></div>
+  
+  <!-- Add bookmark modal -->
+  <div id="bookmark-modal" class="modal">
+    <div class="modal-content">
+      <span class="modal-close">&times;</span>
+      <h3>Add Bookmark</h3>
+      <input type="text" id="bookmark-title" placeholder="Title">
+      <input type="text" id="bookmark-url" placeholder="URL">
+      <button id="save-bookmark">Save</button>
+      <button id="cancel-bookmark">Cancel</button>
+    </div>
+  </div>
+  
+  <script src="renderer.js"></script>
+</body>
+</html>

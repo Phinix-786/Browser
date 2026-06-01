@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Downloads</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: sans-serif;
+      background: #2a2a2a;
+      color: #f0f0f0;
+      overflow-y: auto;
+      height: 100vh;
+    }
+    
+    h2 {
+      margin: 0;
+      padding: 10px;
+      background: #333;
+      text-align: center;
+      border-bottom: 1px solid #444;
+    }
+    
+    .download-item {
+      padding: 10px;
+      border-bottom: 1px solid #444;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .download-title {
+      font-weight: bold;
+      margin-bottom: 5px;
+      word-break: break-all;
+    }
+    
+    .download-url {
+      font-size: 0.8em;
+      color: #aaa;
+      margin-bottom: 5px;
+      word-break: break-all;
+    }
+    
+    .download-progress {
+      width: 100%;
+      height: 10px;
+      background: #444;
+      border-radius: 5px;
+      overflow: hidden;
+      margin-top: 5px;
+    }
+    
+    .progress-bar {
+      height: 100%;
+      background: #4CAF50;
+      width: 0%;
+    }
+    
+    .download-status {
+      font-size: 0.8em;
+      margin-top: 5px;
+    }
+    
+    .complete {
+      color: #4CAF50;
+    }
+    
+    .error {
+      color: #f44336;
+    }
+    
+    .empty-message {
+      text-align: center;
+      padding: 20px;
+      color: #aaa;
+    }
+    
+    #clear-all {
+      background: #555;
+      color: white;
+      border: none;
+      padding: 8px;
+      margin: 10px;
+      cursor: pointer;
+      width: calc(100% - 20px);
+      border-radius: 4px;
+    }
+    
+    #clear-all:hover {
+      background: #666;
+    }
+  </style>
+</head>
+<body>
+  <h2>Downloads</h2>
+  <div id="downloads-container">
+    <div class="empty-message">No downloads yet</div>
+  </div>
+  <button id="clear-all">Clear All</button>
+  
+  <script>
+    const { ipcRenderer } = require('electron');
+    
+    const downloadsContainer = document.getElementById('downloads-container');
+    const clearAllButton = document.getElementById('clear-all');
+    
+    // Downloads store
+    const downloads = {};
+    
+    // Format file size
+    function formatSize(bytes) {
+      if (bytes === 0) return '0 B';
+      
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+    
+    // Create download element
+    function createDownloadElement(download) {
+      // Create container
+      const container = document.createElement('div');
+      container.className = 'download-item';
+      container.id = `download-${download.id}`;
+      
+      // Create title
+      const title = document.createElement('div');
+      title.className = 'download-title';
+      title.textContent = download.filename;
+      container.appendChild(title);
+      
+      // Create URL
+      const url = document.createElement('div');
+      url.className = 'download-url';
+      url.textContent = download.url;
+      container.appendChild(url);
+      
+      // Create progress container
+      const progress = document.createElement('div');
+      progress.className = 'download-progress';
+      
+      // Create progress bar
+      const progressBar = document.createElement('div');
+      progressBar.className = 'progress-bar';
+      progress.appendChild(progressBar);
+      container.appendChild(progress);
+      
+      // Create status
+      const status = document.createElement('div');
+      status.className = 'download-status';
+      container.appendChild(status);
+      
+      // Update initial status
+      updateDownloadStatus(download, container);
+      
+      return container;
+    }
+    
+    // Update download status
+    function updateDownloadStatus(download, container) {
+      // Get elements
+      const progressBar = container.querySelector('.progress-bar');
+      const status = container.querySelector('.download-status');
+      
+      // Calculate progress
+      let percentage = 0;
+      if (download.totalBytes > 0) {
+        percentage = Math.round((download.receivedBytes / download.totalBytes) * 100);
+      }
+      
+      // Update progress bar
+      progressBar.style.width = `${percentage}%`;
+      
+      // Update status text
+      if (download.state === 'completed') {
+        status.className = 'download-status complete';
+        status.textContent = 'Completed';
+        progressBar.style.width = '100%';
+      } else if (download.state === 'cancelled') {
+        status.className = 'download-status error';
+        status.textContent = 'Cancelled';
+      } else if (download.state === 'interrupted') {
+        status.className = 'download-status error';
+        status.textContent = 'Failed';
+      } else {
+        status.textContent = `${percentage}% - ${formatSize(download.receivedBytes)} of ${formatSize(download.totalBytes)}`;
+      }
+    }
+    
+    // Check if downloads container is empty
+    function checkEmptyDownloads() {
+      if (Object.keys(downloads).length === 0) {
+        downloadsContainer.innerHTML = '<div class="empty-message">No downloads yet</div>';
+      } else if (downloadsContainer.querySelector('.empty-message')) {
+        downloadsContainer.innerHTML = '';
+      }
+    }
+    
+    // Handle download started
+    ipcRenderer.on('download-started', (_, download) => {
+      // Store download
+      downloads[download.id] = download;
+      
+      // Remove empty message if exists
+      checkEmptyDownloads();
+      
+      // Create download element
+      const element = createDownloadElement(download);
+      
+      // Add to container
+      downloadsContainer.prepend(element);
+    });
+    
+    // Handle download updated
+    ipcRenderer.on('download-updated', (_, update) => {
+      // Get download
+      const download = downloads[update.id];
+      if (!download) return;
+      
+      // Update download
+      download.receivedBytes = update.receivedBytes;
+      download.state = update.state;
+      
+      // Update UI
+      const element = document.getElementById(`download-${update.id}`);
+      if (element) {
+        updateDownloadStatus(download, element);
+      }
+    });
+    
+    // Handle download completed
+    ipcRenderer.on('download-completed', (_, update) => {
+      // Get download
+      const download = downloads[update.id];
+      if (!download) return;
+      
+      // Update download
+      download.state = update.state;
+      
+      // Update UI
+      const element = document.getElementById(`download-${update.id}`);
+      if (element) {
+        updateDownloadStatus(download, element);
+      }
+    });
+    
+    // Clear all downloads
+    clearAllButton.addEventListener('click', () => {
+      downloadsContainer.innerHTML = '';
+      downloads = {};
+      checkEmptyDownloads();
+    });
+    
+    // Initial check
+    checkEmptyDownloads();
